@@ -10,6 +10,8 @@ import (
 
 func TestCourse(t *testing.T) {
 	g := openGame("")
+	g.Classic = true
+	g.legacy = true
 	for i, l := range cards {
 		t.Run(l.Title, func(t *testing.T) {
 			g.load(i)
@@ -101,6 +103,8 @@ func TestLabs(t *testing.T) {
 }
 func TestUI(t *testing.T) {
 	g := openGame("")
+	g.Classic = true
+	g.legacy = true
 	tt := ui.NewTester(g.view, 1280, 780)
 	click := func(s string) {
 		t.Helper()
@@ -173,6 +177,8 @@ func TestWorkshop(t *testing.T) {
 }
 func TestGuideAndPuzzleUI(t *testing.T) {
 	g := openGame("")
+	g.Classic = true
+	g.legacy = true
 	tt := ui.NewTester(g.view, 1120, 690)
 	for _, s := range []string{"本章示范", "下一步   →", "下一步   →", "我来试试", "拼装工坊", "fmt", ".", "Println", "(", `"我会了"`, ")"} {
 		if e := tt.Click(s); e != nil {

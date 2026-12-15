@@ -42,11 +42,18 @@ func init() {
 func output(v ...any) string { return strings.TrimSuffix(fmt.Sprintln(v...), "\n") }
 
 type Progress struct {
+	Stop               int
+	Classic            bool
+	Cleared            [12]bool
 	At, Palette, Stars int
 	Done, Review       map[string]bool
 	Drafts             map[string]string
 }
 type Game struct {
+	legacy         bool
+	class          classroom
+	trail          trail
+	menu           bool
 	guide          int
 	reveal         bool
 	programAt      int
@@ -95,6 +102,10 @@ func openGame(home string) *Game {
 		g.Palette = 0
 	}
 	g.load(g.At)
+	if g.Stop < 0 || g.Stop >= len(outings) {
+		g.Stop = 0
+	}
+	g.trail.code = outings[g.Stop].seed
 	return g
 }
 func (g *Game) save() {
@@ -118,6 +129,7 @@ func (g *Game) save() {
 }
 func (g *Game) load(i int) {
 	g.at = i
+	g.class.change(cards[i].Lines(cards[i].Options[1]))
 	g.reveal = true
 	g.guide = 0
 	g.snippet = cards[i].Lines("SLOT")

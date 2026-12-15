@@ -11,7 +11,7 @@ import (
 	"sync"
 )
 
-const digest = "20cbff6b322ae8259f2bd23a64c55b644a019032922461e5342c95efa6c3a9c8"
+const digest = "48903a6f084ec152f0d48d8e00a08aff484946f922a21125d866e0ac63b097d8"
 
 var runs = [][3]func() string{
 	// 叫醒小链

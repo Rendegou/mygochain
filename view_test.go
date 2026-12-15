@@ -12,6 +12,8 @@ func TestScreens(t *testing.T) {
 		t.Skip()
 	}
 	g := openGame("")
+	g.Classic = true
+	g.legacy = true
 	for _, spec := range []struct {
 		name    string
 		w, h, i int

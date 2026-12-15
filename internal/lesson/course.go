@@ -52,13 +52,7 @@ func (c Card) Source(answer string) string {
 		return before + answer + after
 	}
 	body := strings.Replace(c.Body, "@", answer, 1)
-	imports := ""
-	for _, pkg := range []string{"fmt", "crypto/sha256", "encoding/binary", "encoding/hex", "crypto/ed25519", "sync", "context"} {
-		if strings.Contains(body, pkg[strings.LastIndex(pkg, "/")+1:]+".") {
-			imports += fmt.Sprintf("%q\n", pkg)
-		}
-	}
-	code, err := format.Source([]byte("package main\nimport (\n" + imports + ")\nfunc main(){\n" + body + "\n}"))
+	code, err := format.Source([]byte(Program(body)))
 	if err != nil {
 		panic(fmt.Sprintf("%s: %v", c.Title, err))
 	}
@@ -76,4 +70,14 @@ func (c Card) Lines(answer string) string {
 		}
 	}
 	return strings.Join(out, "\n")
+}
+
+func Program(body string) string {
+	imports := ""
+	for _, pkg := range []string{"fmt", "crypto/sha256", "encoding/binary", "encoding/hex", "crypto/ed25519", "sync", "context"} {
+		if strings.Contains(body, pkg[strings.LastIndex(pkg, "/")+1:]+".") {
+			imports += fmt.Sprintf("%q\n", pkg)
+		}
+	}
+	return "package main\nimport (\n" + imports + ")\nfunc main(){\n" + body + "\n}"
 }

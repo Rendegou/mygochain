@@ -39,6 +39,21 @@ func button(c *ui.Context, id, s string, bg, fg ui.Color, h float32) ui.Element 
 	return e.Background(bg).Children(func() { label(c, s, 13, fg).FontWeight(600) })
 }
 func (g *Game) view(c *ui.Context) {
+	if g.menu {
+		c.SetTheme(ui.LightTheme())
+		g.directory(c)
+		return
+	}
+	if !g.Classic {
+		c.SetTheme(ui.LightTheme())
+		g.adventure(c)
+		return
+	}
+	if !g.legacy {
+		c.SetTheme(ui.LightTheme())
+		g.classView(c)
+		return
+	}
 	t := themes[g.Palette]
 	if g.Palette == 3 {
 		c.SetTheme(ui.DarkTheme())
@@ -105,7 +120,10 @@ func (g *Game) sidebar(c *ui.Context, t palette) {
 		})
 		label(c, fmt.Sprintf("%d  晶石     ·     %d  远征徽章", len(g.Done)*10, g.Stars), 11, t.sub)
 	})
-	label(c, "  学习航线     /     ISLANDS", 11, t.sub).Bold()
+	if button(c, "courses", "‹    莓果岛与目录", t.paper, t.accent, 34).FillWidth().Clicked() {
+		g.menu = true
+		c.Invalidate()
+	}
 	ui.Scroll(c).Grow(1).FillWidth().Gap(3).Children(func() {
 		for ch, start := range starts[:len(starts)-1] {
 			end := starts[ch+1]
