@@ -1,0 +1,6 @@
+dist/
+*.exe
+*.tmp
+arcchain_studio_go.html
+.local/
+
