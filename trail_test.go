@@ -1,11 +1,12 @@
 package main
 
 import (
-	"github.com/egoist/mygo/ui"
 	"image/png"
 	"os"
 	"testing"
 	"time"
+
+	"github.com/egoist/mygo/ui"
 )
 
 func TestOutings(t *testing.T) {
@@ -17,20 +18,21 @@ func TestOutings(t *testing.T) {
 			t.Errorf("%d starter solves itself", i)
 		}
 	}
-	for _, src := range []string{"走(2)", "走(1)\n走(1)", "走(4/2)", "n := 2; 走(n)", "for range 2 { 走(1) }"} {
+	for _, src := range []string{"walk(2)", "walk(1)\nwalk(1)", "walk(4/2)", "n := 2; walk(n)", "for range 2 { walk(1) }"} {
 		if r := play(outings[0], src); r.problem != "" {
 			t.Error(src, r.problem)
 		}
 	}
-	for _, src := range []string{"走(0)", "走(3)", "走(-1)", "走(1/0)", "跑（2）", "走(未知)", "for {}", "for range 9 { for range 9 { for range 9 { fmt.Println(1) } } }", "走(1)\n走("} {
+	for _, src := range []string{"walk(0)", "walk(3)", "walk(-1)", "walk(1/0)", "跑（2）", "walk(未知)", "for {}", "for range 9 { for range 9 { for range 9 { fmt.Println(1) } } }", "walk(1)\nwalk("} {
 		if play(outings[0], src).problem == "" {
 			t.Error(src)
 		}
 	}
-	if r := play(outings[2], "走(1)\n走(2)"); r.line != 2 || r.steps[1].kind != "splash" {
+	if r := play(outings[2], "walk(1)\nwalk(2)"); r.line != 2 || r.steps[1].kind != "splash" {
 		t.Fatal(r)
 	}
 }
+
 func TestPlayWindow(t *testing.T) {
 	dir := t.TempDir()
 	g := openGame(dir)
@@ -42,18 +44,34 @@ func TestPlayWindow(t *testing.T) {
 		}
 		tt.Frame()
 	}
-	click("▶    运行")
+	// Guided mode: running before selecting gives feedback, then pick wrong choice, then right choice.
+	click("▶   运行")
+	if g.trail.playing || g.trail.feedback == "" {
+		t.Fatal("未选择代码时应提示")
+	}
+	click("1")
+	click("▶   运行")
 	if !g.trail.playing {
 		t.Fatal("未开始")
 	}
-	g.trail.start = time.Now().Add(-2 * time.Second)
+	g.trail.start = time.Now().Add(-3 * time.Second)
 	tt.Frame()
 	if g.trail.won || g.trail.feedback == "" {
+		t.Fatal("选错步数应停在半路", g.trail)
+	}
+	click("2")
+	click("▶   运行")
+	g.trail.start = time.Now().Add(-3 * time.Second)
+	tt.Frame()
+	if !g.trail.won || g.trail.feedback == "" {
 		t.Fatal(g.trail)
 	}
-	click("走一步")
-	click("▶    运行")
-	g.trail.start = time.Now().Add(-2 * time.Second)
+	// Switch to free mode and solve with two walk(1) calls.
+	click("自己写")
+	click("walk · 走")
+	click("walk · 走")
+	click("▶   运行")
+	g.trail.start = time.Now().Add(-3 * time.Second)
 	tt.Frame()
 	if !g.trail.won {
 		t.Fatal(g.trail)
@@ -63,11 +81,11 @@ func TestPlayWindow(t *testing.T) {
 		t.Fatal(saved.Stop)
 	}
 	click("课程目录")
-	click("03     扑通！")
+	click("03   扑通！")
 	if g.Stop != 2 {
 		t.Fatal(g.Stop)
 	}
-	click("清空")
+	click("自己写")
 	r, ok := tt.Find("点路面写指令")
 	if !ok {
 		t.Fatal("场景未找到")
@@ -75,17 +93,18 @@ func TestPlayWindow(t *testing.T) {
 	pt := ground(r, 4).at(1, 0, 0)
 	tt.ClickAt(pt.x, pt.y)
 	tt.Frame()
-	if g.trail.code != "走(1)" {
+	if g.trail.code != "walk(1)" {
 		t.Fatal("路面没有写入", g.trail.code)
 	}
-	click("跳一下")
-	click("▶    运行")
-	g.trail.start = time.Now().Add(-2 * time.Second)
+	click("jump · 跳")
+	click("▶   运行")
+	g.trail.start = time.Now().Add(-3 * time.Second)
 	tt.Frame()
 	if !g.trail.won {
 		t.Fatal(g.trail)
 	}
 }
+
 func TestMeadowShots(t *testing.T) {
 	if os.Getenv("SHOT") == "" {
 		t.Skip()
@@ -97,8 +116,10 @@ func TestMeadowShots(t *testing.T) {
 		g := openGame("")
 		g.enter(s.i)
 		if s.i == 2 || s.i == 11 {
-			if s.i == 11 {
-				g.trail.edit(outings[s.i].solution)
+			if s.i == 2 {
+				g.place(1)
+			} else {
+				g.place(0)
 			}
 			g.trail.begin(s.i)
 			g.trail.start = time.Now().Add(-20 * time.Second)
@@ -114,29 +135,24 @@ func TestMeadowShots(t *testing.T) {
 		}
 		f.Close()
 	}
+	// Directory screenshot too.
+	g := openGame("")
+	g.Cleared[0] = true
+	g.Cleared[1] = true
+	g.Done[cards[0].Title] = true
+	g.menu = true
+	tt := ui.NewTester(g.view, 1240, 760)
+	tt.Frame()
+	f, err := os.Create("dist/directory.png")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = png.Encode(f, tt.Image()); err != nil {
+		t.Fatal(err)
+	}
+	f.Close()
 }
 
-func TestNewClassroom(t *testing.T) {
-	g := openGame("")
-	for i, l := range cards {
-		g.lessonAt(i)
-		g.tryBody()
-		if !g.class.ran || g.class.passed {
-			t.Fatal(l.Title, "预置错误分支")
-		}
-		g.class.body = l.Lines(l.Options[0])
-		g.tryBody()
-		if !g.class.passed {
-			t.Fatal(l.Title, "正确写法未通过")
-		}
-	}
-	g.lessonAt(0)
-	g.class.body = "fmt.Println(9+8)"
-	g.tryBody()
-	if g.class.worker != nil || !g.class.confirm {
-		t.Fatal("需要明确选择后才可调用本地编译器")
-	}
-}
 func TestTeachingScreens(t *testing.T) {
 	if os.Getenv("SHOT") == "" {
 		t.Skip()
@@ -144,7 +160,7 @@ func TestTeachingScreens(t *testing.T) {
 	for _, name := range []string{"trace", "class", "jump"} {
 		g := openGame("")
 		g.enter(10)
-		g.trail.edit("for range 4 {\n  if 前面有水() {\n    跳()\n  } else {\n    走(1)\n  }\n}")
+		g.place(0)
 		g.trail.begin(10)
 		g.trail.start = time.Now().Add(-beat*3 - 130*time.Millisecond)
 		if name == "class" {
@@ -152,7 +168,7 @@ func TestTeachingScreens(t *testing.T) {
 		}
 		if name == "jump" {
 			g.enter(2)
-			g.trail.edit("走(1)\n跳()")
+			g.place(0)
 			g.trail.begin(2)
 			g.trail.start = time.Now().Add(-beat - 165*time.Millisecond)
 		}

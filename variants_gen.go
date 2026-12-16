@@ -11,7 +11,7 @@ import (
 	"sync"
 )
 
-const digest = "48903a6f084ec152f0d48d8e00a08aff484946f922a21125d866e0ac63b097d8"
+const digest = "1a73a3a0a56e024c976bc8c71b897f40396f184cecc56f05e91b81f2651aa165"
 
 var runs = [][3]func() string{
 	// 叫醒小链
@@ -28,9 +28,9 @@ var runs = [][3]func() string{
 	},
 	// 拼上名字
 	{
-		func() string { return output("小" + "链") },
-		func() string { return output("小" + " 链") },
-		func() string { return output("小" + "岛") },
+		func() string { return output("Go" + "pher") },
+		func() string { return output("Go" + " pher") },
+		func() string { return output("Go" + "lang") },
 	},
 	// 分发口粮
 	{
@@ -46,9 +46,9 @@ var runs = [][3]func() string{
 	},
 	// 灯塔试炼
 	{
-		func() string { return output("库存", 2*4) },
-		func() string { return output("库存", "2 * 4") },
-		func() string { return output("库存", 2+4) },
+		func() string { return output("Stock", 2*4) },
+		func() string { return output("Stock", "2 * 4") },
+		func() string { return output("Stock", 2+4) },
 	},
 	// 贴上标签
 	{

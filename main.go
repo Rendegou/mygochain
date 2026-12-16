@@ -42,6 +42,8 @@ func init() {
 func output(v ...any) string { return strings.TrimSuffix(fmt.Sprintln(v...), "\n") }
 
 type Progress struct {
+	Fast               int
+	Adventures         map[string]string
 	Stop               int
 	Classic            bool
 	Cleared            [12]bool
@@ -86,6 +88,12 @@ func openGame(home string) *Game {
 			g.home = ""
 		}
 	}
+	if g.Fast < 0 || g.Fast > 2 {
+		g.Fast = 0
+	}
+	if g.Adventures == nil {
+		g.Adventures = map[string]string{}
+	}
 	if g.Done == nil {
 		g.Done = map[string]bool{}
 	}
@@ -105,7 +113,9 @@ func openGame(home string) *Game {
 	if g.Stop < 0 || g.Stop >= len(outings) {
 		g.Stop = 0
 	}
-	g.trail.code = outings[g.Stop].seed
+	if !g.Classic {
+		g.startIsland(g.Stop)
+	}
 	return g
 }
 func (g *Game) save() {
@@ -129,7 +139,7 @@ func (g *Game) save() {
 }
 func (g *Game) load(i int) {
 	g.at = i
-	g.class.change(cards[i].Lines(cards[i].Options[1]))
+	g.startMission(i)
 	g.reveal = true
 	g.guide = 0
 	g.snippet = cards[i].Lines("SLOT")
@@ -263,9 +273,9 @@ func main() {
 	if e != nil {
 		log.Fatal(e)
 	}
-	g := openGame(filepath.Join(home, "ArcChain"))
+	app := openAppV2(filepath.Join(home, "ArcChain"))
 	mygo.App.WhenReady(func() {
-		mygo.NewWindow(mygo.WindowOptions{Title: "ArcChain Studio    ·    Go 与区块链", Width: 1320, Height: 844, MinWidth: 990, MinHeight: 660, Content: ui.View(g.view)})
+		mygo.NewWindow(mygo.WindowOptions{Title: "ArcChain    ·    Go 与区块链体素工坊", Width: 1320, Height: 840, MinWidth: 1000, MinHeight: 660, Content: ui.View(app.view)})
 	})
 	if err := mygo.App.Run(); err != nil {
 		log.Fatal(err)

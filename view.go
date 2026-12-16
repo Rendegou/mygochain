@@ -51,7 +51,7 @@ func (g *Game) view(c *ui.Context) {
 	}
 	if !g.legacy {
 		c.SetTheme(ui.LightTheme())
-		g.classView(c)
+		g.adventure(c)
 		return
 	}
 	t := themes[g.Palette]

@@ -148,6 +148,16 @@ func hitTile(r ui.Rect, n int, x, y float32) int {
 func (g *Game) meadow(p *ui.Painter, r ui.Rect) {
 	a := &g.trail
 	l := outings[g.Stop]
+	theme := g.Stop
+	dstate := device{}
+	if g.Classic {
+		l.terrain = missions[g.at].terrain
+		theme = g.chapter() % 3 * 4
+		dstate = g.currentDevice()
+		if !dstate.active {
+			dstate.total = missions[g.at].state("", runs[g.at][0]()).total
+		}
+	}
 	n := len(l.terrain)
 	v := ground(r, n)
 	v.p = p
@@ -156,11 +166,11 @@ func (g *Game) meadow(p *ui.Painter, r ui.Rect) {
 	pine := hue("#48a784")
 	grass := hue("#a2d999")
 	earth := hue("#af8461")
-	if g.Stop >= 4 && g.Stop < 8 {
+	if theme >= 4 && theme < 8 {
 		pine = hue("#e8916a")
 		grass = hue("#e4d47e")
 	}
-	if g.Stop >= 8 {
+	if theme >= 8 {
 		pine = hue("#649dac")
 		grass = hue("#bce7cd")
 	}
@@ -193,7 +203,7 @@ func (g *Game) meadow(p *ui.Painter, r ui.Rect) {
 				d = .54
 			}
 			v.center(x, y, -depth, .999, d, depth-.16, earth)
-			if j == 0 && t == '~' {
+			if j == 0 && (t == '~' || t == '=') {
 				v.center(x, y, -.16, 1, 1, .095, hue("#52c6df"))
 				for k := 0; k < 3; k++ {
 					v.center(x+float32((k+1)%3)*.22-.25, y+.25*float32(k-1), -.064, .24, .054, .021, hue("#bef7ff"))
@@ -206,6 +216,9 @@ func (g *Game) meadow(p *ui.Painter, r ui.Rect) {
 					v.center(x, 0, .03, .89, .90, .025, hue("#ffe9b4"))
 					v.center(x+.23, .27, .06, .12, .09, .012, hue("#f6d598"))
 				} else if j < 0 {
+					if g.Classic && i != 0 && i != n-1 {
+						continue
+					}
 					if i == 0 || i == n-1 || i%3 == 1 {
 						v.tree(x-.12, -1.1, .82+float32(i%3)*.24, pine)
 					}
@@ -231,9 +244,18 @@ func (g *Game) meadow(p *ui.Painter, r ui.Rect) {
 		if ch == '*' && i > eaten {
 			v.local(x, 0, .05, .81).fruit()
 		}
+		if g.Classic {
+			v.machine(missions[g.at], i, dstate)
+		}
+		if g.class.pin == i+1 {
+			g.marker(v, i)
+		}
 		pt := v.at(x, .57, .16)
-		p.Fill(ui.Rect{X: pt.x - 11, Y: pt.y - 11, W: 22, H: 22}, white.Alpha(.9), 7)
-		p.Text(pt.x-4, pt.y-8, fmt.Sprint(i), 13, hue("#3b715e"))
+		numText := fmt.Sprint(i)
+		nw, nh := p.MeasureText(600, ui.Span{Text: numText, Size: 12})
+		p.Fill(ui.Rect{X: pt.x - 12, Y: pt.y - 11, W: 24, H: 22}, hue("#1c1b1a").Alpha(.14), 7)
+		p.Fill(ui.Rect{X: pt.x - 12, Y: pt.y - 12, W: 24, H: 22}, hue("#fffcf0").Alpha(.95), 7)
+		p.Text(pt.x-nw/2, pt.y-1-nh/2, numText, 12, toneTealInk)
 	}
 	arc := float32(math.Sin(math.Pi * float64(f)))
 	z := float32(.07)
@@ -274,6 +296,8 @@ func (g *Game) meadow(p *ui.Painter, r ui.Rect) {
 	} else if speech == "" && !a.playing {
 		if a.feedback != "" {
 			speech = "再试一次吧！"
+		} else if g.Classic {
+			speech = "选一块代码，让我试试！"
 		} else if g.Stop == 0 {
 			speech = "我想吃那颗草莓！"
 		} else {
